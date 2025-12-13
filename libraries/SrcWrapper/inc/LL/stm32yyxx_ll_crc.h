@@ -38,10 +38,16 @@
   #include "stm32l4xx_ll_crc.h"
 #elif STM32L5xx
   #include "stm32l5xx_ll_crc.h"
+#elif STM32U0xx
+  #include "stm32u0xx_ll_crc.h"
+#elif STM32U3xx
+  #include "stm32u3xx_ll_crc.h"
 #elif STM32U5xx
   #include "stm32u5xx_ll_crc.h"
 #elif STM32WBxx
   #include "stm32wbxx_ll_crc.h"
+#elif STM32WB0x
+  #include "stm32wb0x_ll_crc.h"
 #elif STM32WBAxx
   #include "stm32wbaxx_ll_crc.h"
 #elif STM32WLxx

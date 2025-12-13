@@ -38,6 +38,7 @@
 #define __UART_H
 
 /* Includes ------------------------------------------------------------------*/
+#include <stdbool.h>
 #include "stm32_def.h"
 #include "PinNames.h"
 
@@ -100,7 +101,7 @@ struct serial_s {
 #endif
 
 #if defined(USART2_BASE) && !defined(USART2_IRQn)
-#if defined(STM32G0xx)
+#if defined(STM32G0xx) || defined(STM32U0xx)
 #if defined(LPUART2_BASE)
 #define USART2_IRQn USART2_LPUART2_IRQn
 #define USART2_IRQHandler USART2_LPUART2_IRQHandler
@@ -120,7 +121,7 @@ struct serial_s {
 #define USART3_IRQn USART3_4_IRQn
 #define USART3_IRQHandler USART3_4_IRQHandler
 #endif /* STM32F091xC || STM32F098xx */
-#elif defined(STM32G0xx)
+#elif defined(STM32G0xx) || defined(STM32C0xx)
 #if defined(LPUART2_BASE)
 #define USART3_IRQn USART3_4_5_6_LPUART1_IRQn
 #define USART3_IRQHandler USART3_4_5_6_LPUART1_IRQHandler
@@ -134,6 +135,9 @@ struct serial_s {
 #define USART3_IRQn USART3_4_IRQn
 #define USART3_IRQHandler USART3_4_IRQHandler
 #endif
+#elif defined(STM32U0xx)
+#define USART3_IRQn USART3_LPUART1_IRQn
+#define USART3_IRQHandler USART3_LPUART1_IRQHandler
 #endif /* STM32F0xx */
 #endif
 
@@ -149,7 +153,7 @@ struct serial_s {
 #endif /* STM32F091xC || STM32F098xx */
 #elif defined(STM32L0xx)
 #define USART4_IRQn USART4_5_IRQn
-#elif defined(STM32G0xx)
+#elif defined(STM32G0xx) || defined(STM32C0xx)
 #if defined(LPUART2_BASE)
 #define USART4_IRQn USART3_4_5_6_LPUART1_IRQn
 #elif defined(LPUART1_BASE)
@@ -159,6 +163,11 @@ struct serial_s {
 #else
 #define USART4_IRQn USART3_4_IRQn
 #endif
+#elif defined(STM32U0xx)
+#if defined(LPUART3_BASE)
+#define USART4_IRQn USART4_LPUART3_IRQn
+#define USART4_IRQHandler USART4_LPUART3_IRQHandler
+#endif /* LPUART3_BASE */
 #endif /* STM32G0xx */
 #endif
 
@@ -222,6 +231,9 @@ struct serial_s {
 #define LPUART1_IRQn USART3_4_LPUART1_IRQn
 #endif
 #endif /* STM32G0xx */
+#if defined(STM32U0xx)
+#define LPUART1_IRQn USART3_LPUART1_IRQn
+#endif /* STM32U0xx */
 #endif
 
 #if defined(LPUART2_BASE) && !defined(LPUART2_IRQn)
@@ -230,11 +242,20 @@ struct serial_s {
 #define LPUART2_IRQn USART2_LPUART2_IRQn
 #endif
 #endif /* STM32G0xx */
+#if defined(STM32U0xx)
+#define LPUART2_IRQn USART2_LPUART2_IRQn
+#endif /* STM32U0xx */
+#endif
+
+#if defined(LPUART3_BASE) && !defined(LPUART3_IRQn)
+#if defined(STM32U0xx)
+#define LPUART3_IRQn USART4_LPUART3_IRQn
+#endif /* STM32U0xx */
 #endif
 
 /* Exported macro ------------------------------------------------------------*/
 /* Exported functions ------------------------------------------------------- */
-void uart_init(serial_t *obj, uint32_t baudrate, uint32_t databits, uint32_t parity, uint32_t stopbits);
+bool uart_init(serial_t *obj, uint32_t baudrate, uint32_t databits, uint32_t parity, uint32_t stopbits, bool rx_invert, bool tx_invert, bool data_invert);
 void uart_deinit(serial_t *obj);
 #if defined(HAL_PWR_MODULE_ENABLED) && (defined(UART_IT_WUF) || defined(LPUART1_BASE))
 void uart_config_lowpower(serial_t *obj);

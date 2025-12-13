@@ -36,10 +36,18 @@
   #include "stm32l5xx_hal.c"
 #elif STM32MP1xx
   #include "stm32mp1xx_hal.c"
+#elif STM32U0xx
+  #include "stm32u0xx_hal.c"
+#elif STM32U3xx
+  #include "stm32u3xx_hal.c"
+#elif STM32U3xx
+  #include "stm32u3xx_hal.c"
 #elif STM32U5xx
   #include "stm32u5xx_hal.c"
 #elif STM32WBxx
   #include "stm32wbxx_hal.c"
+#elif STM32WB0x
+  #include "stm32wb0x_hal.c"
 #elif STM32WBAxx
   #include "stm32wbaxx_hal.c"
 #elif STM32WLxx
