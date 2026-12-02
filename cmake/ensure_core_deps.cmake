@@ -94,47 +94,31 @@ function(declare_deps CORE_VERSION)
     endif()
   endforeach()
 
-  # 2. find the versions of the dependencies for that core
-  set(XPACK_VERSION "0.0.0")
+  # 2. find the CMSIS version for that core
   set(CMSIS_VERSION "0.0.0")
   # Note: we're ignoring the STM32Tools dep, because unlike Arduino IDE we don't need it (upload + misc scripts)
   string(JSON LEN_DEPS LENGTH "${DEPS}")
   math(EXPR LEN_DEPS "${LEN_DEPS}-1")
   foreach(I_DEP RANGE ${LEN_DEPS})
     string(JSON DEP_NAME GET "${DEPS}" ${I_DEP} "name")
-    if(${DEP_NAME} STREQUAL "xpack-arm-none-eabi-gcc")
-      string(JSON XPACK_VERSION GET "${DEPS}" ${I_DEP} "version")
-    elseif(${DEP_NAME} STREQUAL "CMSIS")
+    if(${DEP_NAME} STREQUAL "CMSIS")
       string(JSON CMSIS_VERSION GET "${DEPS}" ${I_DEP} "version")
     endif()
   endforeach()
 
-  # 3. grab the correct download URL + SHAsum for each dep
-  set(XPACK_URL "")
-  set(XPACK_SHA "")
+  # 3. grab the correct download URL + SHAsum for CMSIS
   set(CMSIS_URL "")
   set(CMSIS_SHA "")
   foreach(I_TOOL RANGE ${LEN_TOOLS})
     string(JSON TOOL_NAME GET "${TOOLS}" ${I_TOOL} "name")
     string(JSON TOOL_VERSION GET "${TOOLS}" ${I_TOOL} "version")
     string(JSON TOOL_SUPPORT GET "${TOOLS}" ${I_TOOL} "systems")
-    if(${TOOL_NAME} STREQUAL "xpack-arm-none-eabi-gcc" AND ${TOOL_VERSION} VERSION_EQUAL ${XPACK_VERSION})
-      get_target_url("${TOOL_SUPPORT}" XPACK_URL XPACK_SHA)
-    elseif(${TOOL_NAME} STREQUAL "CMSIS" AND ${TOOL_VERSION} VERSION_EQUAL ${CMSIS_VERSION})
+    if(${TOOL_NAME} STREQUAL "CMSIS" AND ${TOOL_VERSION} VERSION_EQUAL ${CMSIS_VERSION})
       get_target_url("${TOOL_SUPPORT}" CMSIS_URL CMSIS_SHA)
     endif()
   endforeach()
 
   # 4. declare the download (not executed yet, that will be up to the caller)
-  FetchContent_Declare(
-    xpack
-    SOURCE_DIR ${DL_DIR}/dist/xpack
-    PREFIX ${DL_DIR}
-    URL "${XPACK_URL}"
-    URL_HASH SHA256=${XPACK_SHA}
-    UPDATE_DISCONNECTED
-  )
-
   FetchContent_Declare(
     CMSIS5
     SOURCE_DIR ${DL_DIR}/dist/CMSIS5
@@ -147,7 +131,7 @@ endfunction()
 
 # defines a CMSIS5_PATH in the caller's scope
 function(ensure_core_deps)
-  if(NOT EXISTS ${DL_DIR}/dist/CMSIS5 OR NOT EXISTS ${DL_DIR}/dist/xpack)
+  if(NOT EXISTS ${DL_DIR}/dist/CMSIS5)
     get_core_version(COREVER)
     declare_deps(${COREVER})
     message(STATUS "Downloading the CMSIS...")
