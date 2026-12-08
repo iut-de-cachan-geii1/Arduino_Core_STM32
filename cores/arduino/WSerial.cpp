@@ -1,5 +1,16 @@
+/**
+ * @file WSerial.cpp
+ * @brief serialEventRun(): dispatch of the serialEvent callbacks.
+ */
 #include "WSerial.h"
 
+/**
+ * @brief Call the serialEvent callback of each enabled serial port (hardware,
+ * USB, VirtIO) that has data available.
+ *
+ * A callback is only called if the sketch defines it. Called from main() after
+ * each loop() iteration. Weak, so a sketch can override it.
+ */
 WEAK void serialEventRun(void)
 {
 #if defined(HAVE_HWSERIAL1)
@@ -60,6 +71,11 @@ WEAK void serialEventRun(void)
 #if defined(HAVE_HWSERIALLP2)
   if (serialEventLP2 && SerialLP2.available()) {
     serialEventLP2();
+  }
+#endif
+#if defined(HAVE_HWSERIALLP3)
+  if (serialEventLP3 && SerialLP3.available()) {
+    serialEventLP3();
   }
 #endif
 #if defined(HAVE_SERIALUSB)

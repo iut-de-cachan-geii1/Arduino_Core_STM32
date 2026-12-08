@@ -48,25 +48,44 @@
     [..]
     Setup SysTick Timer for time base.
 
-   (+) The SysTick clock source shall be configured with HAL_SYSTICK_CLKSourceConfig().
+    (+) The SysTick clock source shall be configured with HAL_SYSTICK_CLKSourceConfig().
 
-   (+) The SysTick IRQ priority shall be configured with HAL_NVIC_SetPriority(SysTick_IRQn,...).
-       The HAL_NVIC_SetPriority() calls the CMSIS NVIC_SetPriority() function.
+    (+) The SysTick IRQ priority shall be configured with HAL_NVIC_SetPriority(SysTick_IRQn,...).
+        The HAL_NVIC_SetPriority() calls the CMSIS NVIC_SetPriority() function.
 
-   (+) The HAL_SYSTICK_Config() function:
+    (+) The HAL_SYSTICK_Config() function:
         (++) Configures the SysTick Reload register with the value passed as function parameter.
         (++) Resets the SysTick Counter register.
         (++) Enables the SysTick Interrupt.
         (++) Starts the SysTick Counter.
 
-   (+) To adjust the SysTick time base, use the following formula:
+    (+) To adjust the SysTick time base, use the following formula:
 
-       Reload Value = SysTick Counter Clock (Hz) x  Desired Time base (s)
-       (++) Reload Value is the parameter to be passed for HAL_SYSTICK_Config() function
-       (++) Reload Value should not exceed 0xFFFFFF
+        Reload Value = SysTick Counter Clock (Hz) x  Desired Time base (s)
+        (++) Reload Value is the parameter to be passed for HAL_SYSTICK_Config() function
+        (++) Reload Value should not exceed 0xFFFFFF
 
-   (+) In case the HAL time base is the SysTick Timer, the HAL time base configuration must be completed
-       by calling the HAL_InitTick() function.
+    (+) In case the HAL time base is the SysTick Timer, the HAL time base configuration must be completed
+        by calling the HAL_InitTick() function.
+
+    [..]
+    *** How to configure MPU regions using CORTEX HAL driver ***
+    ============================================================
+    [..]
+    This section provides functions allowing to configure the Memory Protection Unit (MPU).
+
+    (#) Disable the MPU using HAL_MPU_Disable().
+    (#) Configure the necessary MPU memory attributes using HAL_MPU_ConfigMemoryAttributes().
+    (#) Configure the necessary MPU regions using HAL_MPU_ConfigRegion() ennsuring that the MPU region configuration link to
+        the right MPU attributes number.
+    (#) Enable the MPU using HAL_MPU_Enable() function.
+
+     -@- The memory management fault exception is enabled in HAL_MPU_Enable() function and the system will enter the memory
+         management fault handler MemManage_Handler() when an illegal memory access is performed.
+     -@- If the MPU has previously been programmed, disable the unused regions to prevent any previous region configuration
+         from affecting the new MPU configuration.
+     -@- MPU APIs ending with '_NS' allow to control the non-secure Memory Protection Unit (MPU_NS) from the secure context
+         and the same sequence as above applies to configure the non-secure MPU.
 
   @endverbatim
   ******************************************************************************
@@ -386,6 +405,9 @@ uint32_t HAL_NVIC_GetActive(IRQn_Type IRQn)
   *             @arg SYSTICK_CLKSOURCE_LSE: LSE clock selected as SysTick clock source.
   *             @arg SYSTICK_CLKSOURCE_HCLK: AHB clock selected as SysTick clock source.
   *             @arg SYSTICK_CLKSOURCE_HCLK_DIV8: AHB clock divided by 8 selected as SysTick clock source.
+  *             @arg SYSTICK_CLKSOURCE_HSI_DIV4: HSI clock divided by 4 selected as SysTick clock source. (*)
+  *
+  *             (*) value not defined in all devices.
   * @retval None
   */
 void HAL_SYSTICK_CLKSourceConfig(uint32_t CLKSource)
@@ -413,6 +435,13 @@ void HAL_SYSTICK_CLKSourceConfig(uint32_t CLKSource)
       CLEAR_BIT(SysTick->CTRL, SysTick_CTRL_CLKSOURCE_Msk);
       MODIFY_REG(RCC->CCIPR1, RCC_CCIPR1_SYSTICKSEL, RCC_CCIPR1_SYSTICKSEL_1);
       break;
+#if !defined (STM32WBA50xx) && !defined (STM32WBA52xx) && !defined (STM32WBA54xx) && !defined (STM32WBA55xx) && !defined (STM32WBA5Mxx)
+    /* Select HSI_DIV4 as Systick clock source */
+    case SYSTICK_CLKSOURCE_HSI_DIV4:
+      CLEAR_BIT(SysTick->CTRL, SysTick_CTRL_CLKSOURCE_Msk);
+      MODIFY_REG(RCC->CCIPR1, RCC_CCIPR1_SYSTICKSEL, (RCC_CCIPR1_SYSTICKSEL_1 | RCC_CCIPR1_SYSTICKSEL_0));
+      break;
+#endif
     default:
       /* Nothing to do */
       break;
@@ -426,6 +455,9 @@ void HAL_SYSTICK_CLKSourceConfig(uint32_t CLKSource)
   *             @arg SYSTICK_CLKSOURCE_LSE: LSE clock selected as SysTick clock source.
   *             @arg SYSTICK_CLKSOURCE_HCLK: AHB clock selected as SysTick clock source.
   *             @arg SYSTICK_CLKSOURCE_HCLK_DIV8: AHB clock divided by 8 selected as SysTick clock source.
+  *             @arg SYSTICK_CLKSOURCE_HSI_DIV4: HSI clock divided by 4 selected as SysTick clock source. (*)
+  *
+  *             (*) value not defined in all devices.
   */
 uint32_t HAL_SYSTICK_GetCLKSourceConfig(void)
 {
@@ -449,6 +481,12 @@ uint32_t HAL_SYSTICK_GetCLKSourceConfig(void)
       case RCC_SYSTICKCLKSOURCE_LSE:
         systick_source = SYSTICK_CLKSOURCE_LSE;
         break;
+
+#if !defined (STM32WBA50xx) && !defined (STM32WBA52xx) && !defined (STM32WBA54xx) && !defined (STM32WBA55xx) && !defined (STM32WBA5Mxx)
+      case RCC_SYSTICKCLKSOURCE_HSI_DIV4:
+        systick_source = SYSTICK_CLKSOURCE_HSI_DIV4;
+        break;
+#endif
 
       default: /* RCC_SYSTICKCLKSOURCE_HCLK_DIV8 */
         systick_source = SYSTICK_CLKSOURCE_HCLK_DIV8;

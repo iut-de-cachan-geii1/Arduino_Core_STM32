@@ -37,6 +37,7 @@ ENTRY(Reset_Handler)
 
 /* Highest address of the user mode stack */
 _estack = ORIGIN(RAM) + LENGTH(RAM); /* end of "RAM" Ram type memory */
+_sstack = _estack - _Min_Stack_Size;
 
 _Min_Heap_Size = 0x200;  /* required amount of heap */
 _Min_Stack_Size = 0x400; /* required amount of stack */
@@ -80,13 +81,13 @@ SECTIONS {
     . = ALIGN(4);
   } > FLASH
 
-  .ARM.extab : {
+  .ARM.extab (READONLY) : {
     . = ALIGN(4);
     *(.ARM.extab* .gnu.linkonce.armextab.*)
     . = ALIGN(4);
   } > FLASH
 
-  .ARM : {
+  .ARM (READONLY) : {
     . = ALIGN(4);
     __exidx_start = .;
     *(.ARM.exidx*)
@@ -94,7 +95,7 @@ SECTIONS {
     . = ALIGN(4);
   } > FLASH
 
-  .preinit_array : {
+  .preinit_array (READONLY) : {
     . = ALIGN(4);
     PROVIDE_HIDDEN(__preinit_array_start = .);
     KEEP(*(.preinit_array*))
@@ -102,7 +103,7 @@ SECTIONS {
     . = ALIGN(4);
   } > FLASH
 
-  .init_array : {
+  .init_array (READONLY) : {
     . = ALIGN(4);
     PROVIDE_HIDDEN(__init_array_start = .);
     KEEP(*(SORT(.init_array.*)))
@@ -111,7 +112,7 @@ SECTIONS {
     . = ALIGN(4);
   } > FLASH
 
-  .fini_array : {
+  .fini_array (READONLY) : {
     . = ALIGN(4);
     PROVIDE_HIDDEN(__fini_array_start = .);
     KEEP(*(SORT(.fini_array.*)))

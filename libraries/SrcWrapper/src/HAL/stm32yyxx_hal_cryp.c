@@ -26,6 +26,10 @@
   #include "stm32l5xx_hal_cryp.c"
 #elif STM32MP1xx
   #include "stm32mp1xx_hal_cryp.c"
+#elif STM32U0xx
+  #include "stm32u0xx_hal_cryp.c"
+#elif STM32U3xx
+  #include "stm32u3xx_hal_cryp.c"
 #elif STM32U5xx
   #include "stm32u5xx_hal_cryp.c"
 #elif STM32WBxx
@@ -34,5 +38,7 @@
   #include "stm32wbaxx_hal_cryp.c"
 #elif STM32WLxx
   #include "stm32wlxx_hal_cryp.c"
+#elif STM32WL3x
+  #include "stm32wl3x_hal_cryp.c"
 #endif
 #pragma GCC diagnostic pop

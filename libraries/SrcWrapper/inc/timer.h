@@ -22,22 +22,26 @@
 #ifdef __cplusplus
 extern "C" {
 #endif
-#if defined(HAL_TIM_MODULE_ENABLED) && !defined(HAL_TIM_MODULE_ONLY)
-
+#if !defined(HAL_TIM_MODULE_ONLY) &&\
+    (defined(HAL_TIM_MODULE_ENABLED) || (defined(USE_HAL_TIM_MODULE) && (USE_HAL_TIM_MODULE == 1)))
 /* Exported constants --------------------------------------------------------*/
 #ifndef TIM_IRQ_PRIO
 #if (__CORTEX_M == 0x00U)
+/** @brief Default timer IRQ pre-emption priority (Cortex-M0/M0+) */
 #define TIM_IRQ_PRIO       3
 #else
+/** @brief Default timer IRQ pre-emption priority */
 #define TIM_IRQ_PRIO       14
 #endif /* __CORTEX_M */
 #endif /* TIM_IRQ_PRIO */
 #ifndef TIM_IRQ_SUBPRIO
+/** @brief Default timer IRQ sub-priority */
 #define TIM_IRQ_SUBPRIO    0
 #endif
 
 #if defined(TIM1_BASE) && !defined(TIM1_IRQn)
-#if defined(STM32C0xx) || defined(STM32F0xx) || defined(STM32G0xx)
+#if defined(STM32C0xx) || defined(STM32F0xx) || defined(STM32G0xx) ||\
+    defined(STM32U0xx)
 #define TIM1_IRQn TIM1_BRK_UP_TRG_COM_IRQn
 #define TIM1_IRQHandler TIM1_BRK_UP_TRG_COM_IRQHandler
 #elif defined(STM32F1xx) ||defined(STM32G4xx)
@@ -60,10 +64,13 @@ extern "C" {
 #define TIM1_IRQHandler TIM1_UP_TIM10_IRQHandler
 #endif
 #elif defined(STM32H5xx) || defined(STM32H7xx) || defined(STM32L5xx) ||\
-      defined(STM32MP1xx) || defined(STM32U5xx) || defined(STM32WBxx) ||\
-      defined(STM32WBAxx) ||defined(STM32WLxx)
+      defined(STM32MP1xx) || defined(STM32U3xx) || defined(STM32U5xx) ||\
+      defined(STM32WBxx) || defined(STM32WBAxx) ||defined(STM32WLxx)
 #define TIM1_IRQn TIM1_UP_IRQn
 #define TIM1_IRQHandler TIM1_UP_IRQHandler
+#elif defined(STM32C5xx)
+#define TIM1_IRQn TIM1_UPD_IRQn
+#define TIM1_IRQHandler TIM1_UPD_IRQHandler
 #endif
 #endif
 
@@ -82,11 +89,12 @@ extern "C" {
 
 #if defined(TIM6_BASE) && !defined(TIM6_IRQn)
 #if defined(DAC_BASE) || defined(DAC1_BASE)
-#if defined(STM32G0xx)
+#if defined(STM32G0xx) || defined(STM32U0xx)
 #define TIM6_IRQn TIM6_DAC_LPTIM1_IRQn
 #define TIM6_IRQHandler TIM6_DAC_LPTIM1_IRQHandler
-#elif !defined(STM32F1xx) && !defined(STM32H5xx) && !defined(STM32L1xx) &&\
-      !defined(STM32L5xx) && !defined(STM32MP1xx) && !defined(STM32U5xx)
+#elif !defined(STM32C5xx) && !defined(STM32F1xx) && !defined(STM32H5xx) &&\
+      !defined(STM32L1xx) && !defined(STM32L5xx) && !defined(STM32MP1xx) &&\
+       !defined(STM32U3xx) && !defined(STM32U5xx)
 #define TIM6_IRQn TIM6_DAC_IRQn
 #define TIM6_IRQHandler TIM6_DAC_IRQHandler
 #endif
@@ -94,7 +102,7 @@ extern "C" {
 #endif
 
 #if defined(TIM7_BASE) && !defined(TIM7_IRQn)
-#if defined(STM32G0xx) && defined(LPTIM2_BASE)
+#if (defined(STM32G0xx) || defined(STM32U0xx)) && defined(LPTIM2_BASE)
 #define TIM7_IRQn TIM7_LPTIM2_IRQn
 #define TIM7_IRQHandler TIM7_LPTIM2_IRQHandler
 #elif defined(STM32G4xx)
@@ -113,6 +121,9 @@ extern "C" {
       defined(STM32U5xx)
 #define TIM8_IRQn TIM8_UP_IRQn
 #define TIM8_IRQHandler TIM8_UP_IRQHandler
+#elif defined(STM32C5xx)
+#define TIM8_IRQn TIM8_UPD_IRQn
+#define TIM8_IRQHandler TIM8_UPD_IRQHandler
 #endif
 #endif
 
@@ -159,6 +170,10 @@ extern "C" {
 #define TIM15_IRQn TIM1_BRK_TIM15_IRQn
 #define TIM15_IRQHandler TIM1_BRK_TIM15_IRQHandler
 #endif
+#if defined(STM32U0xx) && defined(LPTIM3_BASE)
+#define TIM15_IRQn TIM15_LPTIM3_IRQn
+#define TIM15_IRQHandler TIM15_LPTIM3_IRQHandler
+#endif
 #endif
 #if defined(TIM16_BASE) && !defined(TIM16_IRQn)
 #if defined(STM32F1xx) || defined(STM32F3xx)  || defined(STM32G4xx) || defined(STM32L4xx) || \
@@ -193,6 +208,8 @@ extern "C" {
 #endif
 #endif
 
+/** @brief Index of each timer available on the series, used to access
+ *         HardwareTimer_Handle */
 typedef enum {
 #if defined(TIM1_BASE)
   TIMER1_INDEX,
@@ -265,30 +282,87 @@ typedef enum {
 } timer_index_t;
 
 
-// This structure is used to be able to get HardwareTimer instance (C++ class)
-// from handler (C structure) specially for interrupt management
+/**
+  * @brief Timer object, used to retrieve the HardwareTimer instance (C++
+  *        class) from the HAL handle (C structure), especially for interrupt management.
+  */
 typedef struct  {
   // Those 2 first fields must remain in this order at the beginning of the structure
+  /** Pointer to the HardwareTimer instance */
   void    *__this;
+#if defined(USE_HALV2_DRIVER)
+  /** HAL timer handle */
+  hal_tim_handle_t handle;
+#else
+  /** HAL timer handle */
   TIM_HandleTypeDef handle;
+#endif
+  /** Timer instance */
+  TIM_TypeDef *instance;
+  /** Pre-emption priority of the timer interrupts */
   uint32_t preemptPriority;
+  /** Sub-priority of the timer interrupts */
   uint32_t subPriority;
 } timerObj_t;
 
 /* Exported functions ------------------------------------------------------- */
+/**
+  * @brief Get the timerObj_t that embeds a HAL timer handle.
+  * @param htim HAL timer handle stored inside a timerObj_t.
+  * @return Pointer to the enclosing timerObj_t.
+  */
+#if defined(USE_HALV2_DRIVER)
+timerObj_t *get_timer_obj(hal_tim_handle_t *htim);
+#else
 timerObj_t *get_timer_obj(TIM_HandleTypeDef *htim);
+#endif
 
-void enableTimerClock(TIM_HandleTypeDef *htim);
-void disableTimerClock(TIM_HandleTypeDef *htim);
+/**
+  * @brief Enable the clock of a timer instance.
+  * @param instance Timer instance (e.g. TIM1).
+  */
+void enableTimerClock(TIM_TypeDef *instance);
 
-uint32_t getTimerIrq(TIM_TypeDef *tim);
+/**
+  * @brief Disable the clock of a timer instance.
+  * @param instance Timer instance (e.g. TIM1).
+  */
+void disableTimerClock(TIM_TypeDef *instance);
+
+/**
+  * @brief Get the clock source of a timer instance.
+  * @param tim Timer instance.
+  * @return 1 for PCLK1, 2 for PCLK2. _Error_Handler is called if the instance is unknown.
+  */
 uint8_t getTimerClkSrc(TIM_TypeDef *tim);
 
+/**
+  * @brief Get the IRQ number of the update interrupt event of a timer instance.
+  * @param tim Timer instance.
+  * @return IRQ number of the update interrupt.
+  * @note _Error_Handler is called if the instance is unknown.
+  */
 IRQn_Type getTimerUpIrq(TIM_TypeDef *tim);
+
+/**
+  * @brief Get the IRQ number of the Capture or Compare interrupt event of a timer instance.
+  * @param tim Timer instance.
+  * @return IRQ number of the capture/compare interrupt.
+  * @note _Error_Handler is called if the instance is unknown.
+  */
 IRQn_Type getTimerCCIrq(TIM_TypeDef *tim);
 
+/**
+  * @brief Get the HAL timer channel linked to a pin.
+  * @param pin PinName with a timer function.
+  * @return Valid HAL channel. Inverted pins map to the complementary (N) channel.
+  * @note _Error_Handler is called if the pin channel is unknown.
+  */
+#if defined(USE_HALV2_DRIVER)
+hal_tim_channel_t getTimerChannel(PinName pin);
+#else
 uint32_t getTimerChannel(PinName pin);
-
+#endif
 #endif /* HAL_TIM_MODULE_ENABLED && !HAL_TIM_MODULE_ONLY */
 
 #ifdef __cplusplus
